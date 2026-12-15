@@ -2,15 +2,22 @@
 import { onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { BreedCard, useBreedsStore } from '@/entities/breed'
-import { BreedFilterBar, useBreedQuerySync } from '@/features/breed-filters'
+import { BreedFilterBar, useBreedFilters } from '@/features/breed-filters'
 import { FavoriteButton } from '@/features/toggle-favorite'
 import { AsyncStateWrapper, BaseButton } from '@/shared/ui'
 
 const router = useRouter()
 const store = useBreedsStore()
 
-const { search, selectedGroup, sortBy, page, filteredAndSortedBreeds, resetFilters } =
-  useBreedQuerySync(() => store.breeds)
+const {
+  search,
+  selectedGroup,
+  hypoallergenicOnly,
+  sortBy,
+  page,
+  filteredAndSortedBreeds,
+  resetFilters,
+} = useBreedFilters(() => store.breeds)
 
 function getGroupName(groupId: string | null): string | undefined {
   if (!groupId) return undefined
@@ -40,8 +47,10 @@ onMounted(async () => {
     <BreedFilterBar
       v-model:search="search"
       v-model:selected-group="selectedGroup"
+      v-model:hypoallergenic-only="hypoallergenicOnly"
       v-model:sort-by="sortBy"
       :groups="store.groups"
+      :found-count="filteredAndSortedBreeds.length"
       @reset="resetFilters"
     />
 
@@ -69,7 +78,11 @@ onMounted(async () => {
             <FavoriteButton :breed-id="breed.id" />
           </template>
           <template #footer>
-            <BaseButton size="sm" variant="secondary" @click="router.push(`/breeds/${breed.id}`)">
+            <BaseButton
+              size="sm"
+              variant="secondary"
+              @click.stop="router.push(`/breeds/${breed.id}`)"
+            >
               Детальніше →
             </BaseButton>
           </template>

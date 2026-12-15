@@ -14,7 +14,12 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <article class="breed-card">
+  <article
+    class="breed-card"
+    tabindex="0"
+    @click="emit('select', breed.id)"
+    @keydown.enter.self="emit('select', breed.id)"
+  >
     <div class="breed-card__header">
       <span v-if="groupName" class="breed-card__badge">{{ groupName }}</span>
       <span v-if="breed.hypoallergenic" class="breed-card__badge breed-card__badge--eco">
@@ -25,7 +30,7 @@ const emit = defineEmits<{
       </div>
     </div>
 
-    <h3 class="breed-card__title" @click="emit('select', breed.id)">
+    <h3 class="breed-card__title">
       {{ breed.name }}
     </h3>
 
@@ -38,7 +43,7 @@ const emit = defineEmits<{
       <span>Вага (♂): <strong>{{ breed.maleWeightRange }}</strong></span>
     </div>
 
-    <div class="breed-card__footer">
+    <div v-if="$slots.footer" class="breed-card__footer">
       <slot name="footer" />
     </div>
   </article>
@@ -53,11 +58,18 @@ const emit = defineEmits<{
   border: 1px solid var(--color-border);
   border-radius: $radius-lg;
   background: var(--color-surface);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 
   &:hover {
     transform: translateY(-2px);
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    border-color: var(--color-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
 
   &__header {
@@ -88,12 +100,12 @@ const emit = defineEmits<{
   &__title {
     margin: 0;
     font-size: 1.15rem;
-    cursor: pointer;
     color: var(--color-text);
+    transition: color 0.15s ease;
+  }
 
-    &:hover {
-      color: var(--color-primary);
-    }
+  &:hover &__title {
+    color: var(--color-primary);
   }
 
   &__desc {

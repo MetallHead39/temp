@@ -1,22 +1,21 @@
-export type ApplicationStatus = 'pending' | 'approved' | 'rejected'
+export type AdoptionStatus = 'pending' | 'approved' | 'rejected'
 
-export interface PetListing {
-  id: string
-  petName: string
-  breedName: string
-  ageYears: number
+export type HousingType = 'apartment' | 'house' | 'farm'
+
+export interface AdoptionFormValues {
+  breedId: string
+  applicantName: string
+  email: string
+  phone: string
   city: string
-  description: string
-  createdAt: string
+  housingType: HousingType
+  hasOtherPets: boolean
+  motivation: string
 }
 
-export interface AdoptionApplication {
+export interface AdoptionRequest extends AdoptionFormValues {
   id: string
-  petId: string
-  petName: string
-  applicantName: string
-  phone: string
-  comment: string
-  status: ApplicationStatus
-  submittedAt: string
+  breedName: string
+  status: AdoptionStatus
+  createdAt: string
 }

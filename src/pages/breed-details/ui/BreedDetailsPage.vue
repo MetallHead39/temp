@@ -1,26 +1,48 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useBreedDetails } from '@/entities/breed'
+import { useBreedDetails, useBreedsStore } from '@/entities/breed'
 import { FavoriteButton } from '@/features/toggle-favorite'
-import { AsyncStateWrapper, BaseButton } from '@/shared/ui'
+import { AsyncStateWrapper, BaseBadge, BaseButton } from '@/shared/ui'
 
 const route = useRoute()
 const router = useRouter()
+const breedsStore = useBreedsStore()
 const { breed, loading, error, loadBreed } = useBreedDetails()
 
-const breedId = String(route.params.id ?? '')
+const breedId = computed(() => String(route.params.id ?? ''))
 
-onMounted(() => {
-  if (breedId) {
-    loadBreed(breedId)
-  }
+const groupName = computed(() => {
+  const gId = breed.value?.groupId
+  if (!gId) return undefined
+  return breedsStore.groups.find((g) => g.id === gId)?.name
 })
+
+async function fetchDetails(id: string): Promise<void> {
+  if (!id) return
+  await Promise.all([loadBreed(id), breedsStore.fetchGroups()])
+}
+
+watch(
+  breedId,
+  (nextId) => {
+    void fetchDetails(nextId)
+  },
+  { immediate: true },
+)
+
+function goToAdoption(): void {
+  if (!breed.value) return
+  void router.push({
+    path: '/adoptions',
+    query: { breedId: breed.value.id },
+  })
+}
 </script>
 
 <template>
   <div class="details-page">
-    <BaseButton variant="ghost" size="sm" @click="router.back()">
+    <BaseButton variant="ghost" size="sm" @click="router.push('/')">
       ← Назад до каталогу
     </BaseButton>
 
@@ -28,11 +50,21 @@ onMounted(() => {
       :loading="loading"
       :error="error"
       :is-empty="!breed"
-      @retry="loadBreed(breedId)"
+      empty-title="Породу не знайдено"
+      empty-description="Можливо, породу було видалено або вказано некоректний ідентифікатор."
+      @retry="fetchDetails(breedId)"
     >
       <article v-if="breed" class="details-card">
         <div class="details-card__top">
-          <h1>{{ breed.name }}</h1>
+          <div class="details-card__heading">
+            <h1 class="details-card__title">{{ breed.name }}</h1>
+            <div class="details-card__badges">
+              <BaseBadge v-if="groupName" variant="info">{{ groupName }}</BaseBadge>
+              <BaseBadge :variant="breed.hypoallergenic ? 'success' : 'default'">
+                {{ breed.hypoallergenic ? 'Гіпоалергенна' : 'Не гіпоалергенна' }}
+              </BaseBadge>
+            </div>
+          </div>
           <FavoriteButton :breed-id="breed.id" />
         </div>
 
@@ -56,6 +88,12 @@ onMounted(() => {
             <dd>{{ breed.hypoallergenic ? 'Так' : 'Ні' }}</dd>
           </div>
         </dl>
+
+        <div class="details-card__actions">
+          <BaseButton variant="primary" @click="goToAdoption">
+            Подати заявку на прихисток
+          </BaseButton>
+        </div>
       </article>
     </AsyncStateWrapper>
   </div>
@@ -79,13 +117,31 @@ onMounted(() => {
   &__top {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
     gap: 1rem;
+  }
+
+  &__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.7rem;
+  }
+
+  &__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
   &__desc {
     line-height: 1.65;
     color: var(--color-text-muted);
+    margin: 1.1rem 0 0;
   }
 
   &__specs {
@@ -106,6 +162,14 @@ onMounted(() => {
       font-weight: 700;
       font-size: 1.05rem;
     }
+  }
+
+  &__actions {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    justify-content: flex-end;
   }
 }
 </style>

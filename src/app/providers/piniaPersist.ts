@@ -19,7 +19,13 @@ export function piniaPersistPlugin({ store, options }: PiniaPluginContext): void
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as Record<string, unknown>
-      store.$patch(parsed)
+      store.$patch((state) => {
+        for (const [key, value] of Object.entries(parsed)) {
+          if (key in state) {
+            state[key] = value
+          }
+        }
+      })
     } catch {
       localStorage.removeItem(storageKey)
     }
